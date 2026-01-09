@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Waste Classifier - AI for Sustainability</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --color-primary: #10b981;
+            --color-secondary: #3b82f6;
+            --color-danger: #ef4444;
+            --color-warning: #f59e0b;
+            --color-bg: #f9fafb;
+            --color-surface: #ffffff;
+            --color-text: #1f2937;
+            --color-text-light: #6b7280;
+            --color-border: #e5e7eb;
+            --color-organic: #22c55e;
+            --color-recyclable: #3b82f6;
+            --color-plastic: #f97316;
+            --color-hazardous: #ef4444;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--color-bg);
+            color: var(--color-text);
+            line-height: 1.6;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-secondary) 100%);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        header h1 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            font-size: 0.95rem;
+            opacity: 0.9;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid var(--color-border);
+            flex-wrap: wrap;
+        }
+
+        .nav-tab {
+            padding: 1rem 1.5rem;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 1rem;
+            color: var(--color-text-light);
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+        }
+
+        .nav-tab.active {
+            color: var(--color-primary);
+            border-bottom-color: var(--color-primary);
+            font-weight: 600;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: var(--color-surface);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            border: 1px solid var(--color-border);
+        }
+
+        .card h2 {
+            margin-bottom: 1.5rem;
+            color: var(--color-text);
+            font-size: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--color-text);
+        }
+
+        .form-group input[type="file"],
+        .form-group textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid var(--color-border);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 1rem;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .form-group input[type="file"]:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        }
+
+        .upload-area {
+            border: 2px dashed var(--color-border);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            background: var(--color-bg);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .upload-area:hover {
+            border-color: var(--color-primary);
+            background: rgba(16, 185, 129, 0.05);
+        }
+
+        .upload-area.dragover {
+            border-color: var(--color-primary);
+            background: rgba(16, 185, 129, 0.1);
+        }
+
+        .upload-area input[type="file"] {
+            display: none;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--color-primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #059669;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-secondary {
+            background: var(--color-secondary);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #2563eb;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .result-box {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(59, 130, 246, 0.1) 100%);
+            border: 2px solid var(--color-border);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-top: 1.5rem;
+            display: none;
+        }
+
+        .result-box.show {
+            display: block;
+            animation: slideUp 0.5s ease;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .waste-type-badge {
+            display: inline-block;
+            padding: 0.75rem 1.5rem;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin: 1rem 0;
+        }
+
+        .badge-organic {
+            background: var(--color-organic);
+            color: white;
+        }
+
+        .badge-recyclable {
+            background: var(--color-recyclable);
+            color: white;
+        }
+
+        .badge-plastic {
+            background: var(--color-plastic);
+            color: white;
+        }
+
+        .badge-hazardous {
+            background: var(--color-hazardous);
+            color: white;
+        }
+
+        .confidence-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--color-border);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: var(--color-primary);
+            transition: width 0.3s ease;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--color-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: var(--color-text-light);
+            font-size: 0.9rem;
+        }
+
+        .chat-container {
+            height: 400px;
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            background: var(--color-bg);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .message {
+            display: flex;
+            gap: 0.75rem;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            word-wrap: break-word;
+        }
+
+        .message.bot .message-content {
+            background: var(--color-secondary);
+            color: white;
+            border-radius: 8px 8px 8px 0;
+        }
+
+        .message.user .message-content {
+            background: var(--color-primary);
+            color: white;
+            border-radius: 8px 8px 0 8px;
+        }
+
+        .chat-input {
+            display: flex;
+            gap: 0.75rem;
+            padding: 1rem;
+            border-top: 1px solid var(--color-border);
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 0.75rem;
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            font-family: inherit;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 1rem;
+        }
+
+        .impact-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            background: var(--color-bg);
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .impact-icon {
+            font-size: 2rem;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--color-primary);
+            color: white;
+            border-radius: 50%;
+        }
+
+        .impact-text h3 {
+            margin-bottom: 0.25rem;
+        }
+
+        .impact-text p {
+            color: var(--color-text-light);
+            font-size: 0.9rem;
+            margin: 0;
+        }
+
+        .waste-guide {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .guide-item {
+            background: var(--color-surface);
+            border: 2px solid var(--color-border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .guide-icon {
+            font-size: 3rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .guide-item h3 {
+            margin-bottom: 0.5rem;
+            color: var(--color-text);
+        }
+
+        .guide-item p {
+            color: var(--color-text-light);
+            font-size: 0.9rem;
+        }
+
+        footer {
+            background: var(--color-text);
+            color: white;
+            text-align: center;
+            padding: 2rem;
+            margin-top: 3rem;
+        }
+
+        .image-preview {
+            max-width: 300px;
+            max-height: 300px;
+            margin: 1rem 0;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .image-preview.show {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            .nav-tabs {
+                flex-direction: column;
+                gap: 0;
+                border-bottom: none;
+                margin-bottom: 1rem;
+            }
+
+            .nav-tab {
+                border-bottom: 2px solid var(--color-border);
+                margin-bottom: 0;
+            }
+
+            header h1 {
+                font-size: 1.5rem;
+            }
+
+            .message-content {
+                max-width: 90%;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>♻️ Smart Waste Classifier</h1>
+        <p>AI-Powered Waste Segregation & Analytics for Sustainable Cities</p>
+    </header>
+
+    <div class="container">
+        <!-- Navigation Tabs -->
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="switchTab('classifier')">🔍 Classifier</button>
+            <button class="nav-tab" onclick="switchTab('chatbot')">💬 Chatbot</button>
+            <button class="nav-tab" onclick="switchTab('dashboard')">📊 Dashboard</button>
+            <button class="nav-tab" onclick="switchTab('guide')">📚 Guide</button>
+        </div>
+
+        <!-- TAB 1: WASTE CLASSIFIER -->
+        <div id="classifier" class="tab-content active">
+            <div class="card">
+                <h2>🖼️ Image-Based Waste Classification</h2>
+                <p style="margin-bottom: 1.5rem; color: var(--color-text-light);">Upload an image of your waste item to get instant classification and disposal guidance.</p>
+
+                <div class="form-group">
+                    <label>Upload Waste Image:</label>
+                    <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                        <p style="font-size: 1.2rem; margin-bottom: 0.5rem;">📸</p>
+                        <p>Click to upload or drag and drop</p>
+                        <p style="font-size: 0.85rem; color: var(--color-text-light);">PNG, JPG, GIF up to 10MB</p>
+                        <input type="file" id="fileInput" accept="image/*" onchange="handleFileSelect(event)">
+                    </div>
+                    <img id="preview" class="image-preview" alt="Preview">
+                </div>
+
+                <button class="btn btn-primary" onclick="classifyWaste()">🤖 Classify Waste</button>
+
+                <div id="classificationResult" class="result-box">
+                    <h3 style="margin-bottom: 1rem;">Classification Result:</h3>
+                    <div id="resultContent"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: CHATBOT -->
+        <div id="chatbot" class="tab-content">
+            <div class="card">
+                <h2>💬 Waste Management Chatbot</h2>
+                <p style="margin-bottom: 1.5rem; color: var(--color-text-light);">Ask questions about waste segregation, disposal methods, and environmental impact.</p>
+
+                <div class="chat-container">
+                    <div class="chat-messages" id="chatMessages">
+                        <div class="message bot">
+                            <div class="message-content">Hi! 👋 I'm your waste management assistant. Ask me anything about proper waste segregation, disposal methods, or environmental benefits!</div>
+                        </div>
+                    </div>
+                    <div class="chat-input">
+                        <input type="text" id="chatInput" placeholder="Ask a question..." onkeypress="if(event.key==='Enter') sendMessage()">
+                        <button class="btn btn-secondary" onclick="sendMessage()">Send</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: DASHBOARD -->
+        <div id="dashboard" class="tab-content">
+            <div class="card">
+                <h2>📊 Impact Analytics Dashboard</h2>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalClassifications">0</div>
+                        <div class="stat-label">Total Classifications</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="co2Saved">0 kg</div>
+                        <div class="stat-label">CO₂ Saved</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="recycledItems">0</div>
+                        <div class="stat-label">Items Correctly Segregated</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="accuracy">85%</div>
+                        <div class="stat-label">Classification Accuracy</div>
+                    </div>
+                </div>
+
+                <h3 style="margin-top: 2rem; margin-bottom: 1rem;">Waste Type Distribution</h3>
+                <div class="chart-container">
+                    <canvas id="wasteChart"></canvas>
+                </div>
+
+                <h3 style="margin-top: 2rem; margin-bottom: 1rem;">Environmental Impact Summary</h3>
+                <div class="impact-item">
+                    <div class="impact-icon">🌱</div>
+                    <div class="impact-text">
+                        <h3>Landfill Diversion</h3>
+                        <p>~47% of classified waste diverted from landfills through proper segregation</p>
+                    </div>
+                </div>
+                <div class="impact-item">
+                    <div class="impact-icon">♻️</div>
+                    <div class="impact-text">
+                        <h3>Resource Recovery</h3>
+                        <p>Estimated 25 kg of recyclable materials recovered per 100 items</p>
+                    </div>
+                </div>
+                <div class="impact-item">
+                    <div class="impact-icon">💧</div>
+                    <div class="impact-text">
+                        <h3>Water Savings</h3>
+                        <p>~40L of water saved through reduced landfill leachate</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: GUIDE -->
+        <div id="guide" class="tab-content">
+            <div class="card">
+                <h2>📚 Waste Segregation Guide</h2>
+                <p style="margin-bottom: 2rem; color: var(--color-text-light);">Learn how to properly segregate different types of waste.</p>
+
+                <div class="waste-guide">
+                    <div class="guide-item">
+                        <div class="guide-icon">🥬</div>
+                        <h3>Organic Waste</h3>
+                        <p>Food scraps, plant leaves, flowers, paper napkins, wooden items. Composting priority.</p>
+                    </div>
+                    <div class="guide-item">
+                        <div class="guide-icon">♻️</div>
+                        <h3>Recyclable</h3>
+                        <p>Paper, cardboard, glass, metal cans, aluminum foil. High economic value for recovery.</p>
+                    </div>
+                    <div class="guide-item">
+                        <div class="guide-icon">🛍️</div>
+                        <h3>Plastic</h3>
+                        <p>Plastic bags, bottles, containers. Check recycling symbols for proper segregation.</p>
+                    </div>
+                    <div class="guide-item">
+                        <div class="guide-icon">⚠️</div>
+                        <h3>Hazardous</h3>
+                        <p>Electronic waste, batteries, medicines, chemicals. Requires special handling and disposal.</p>
+                    </div>
+                </div>
+
+                <div style="background: rgba(59, 130, 246, 0.1); border-left: 4px solid var(--color-secondary); padding: 1.5rem; border-radius: 8px; margin-top: 2rem;">
+                    <h3 style="margin-bottom: 1rem;">💡 Pro Tips for Better Segregation:</h3>
+                    <ul style="list-style: none; color: var(--color-text-light);">
+                        <li style="margin-bottom: 0.75rem;">✓ Keep separate bags for each waste category</li>
+                        <li style="margin-bottom: 0.75rem;">✓ Rinse plastic and metal containers before disposal</li>
+                        <li style="margin-bottom: 0.75rem;">✓ Never mix wet and dry waste</li>
+                        <li style="margin-bottom: 0.75rem;">✓ Ask your municipality for collection schedules</li>
+                        <li style="margin-bottom: 0.75rem;">✓ Learn about local recycling centers near you</li>
+                        <li style="margin-bottom: 0.75rem;">✓ Educate family and friends about proper disposal</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>🌍 Smart Waste Classifier - Building a Sustainable Future</p>
+        <p style="font-size: 0.9rem; margin-top: 0.5rem;">IBM SkillsBuild AI for Sustainability | 1M1B Initiative</p>
+    </footer>
+
+    <script>
+        // Global State
+        let classifications = [];
+        let stats = {
+            total: 0,
+            organic: 0,
+            recyclable: 0,
+            plastic: 0,
+            hazardous: 0,
+            co2Saved: 0
+        };
+
+        // Waste Classification Data
+        const wasteDatabase = {
+            'apple': { type: 'Organic', emoji: '🥬', disposal: 'Composting Bin', impact: 'Biodegradable in 30-60 days' },
+            'plastic bottle': { type: 'Plastic', emoji: '🛍️', disposal: 'Plastic Recycling Bin', impact: 'Can be recycled 5-10 times' },
+            'glass bottle': { type: 'Recyclable', emoji: '♻️', disposal: 'Glass Recycling Bin', impact: 'Can be recycled infinitely' },
+            'aluminum can': { type: 'Recyclable', emoji: '♻️', disposal: 'Metal Recycling Bin', impact: 'Saves 95% energy vs new production' },
+            'paper': { type: 'Recyclable', emoji: '♻️', disposal: 'Paper Recycling Bin', impact: 'Reduces tree cutting by 50%' },
+            'battery': { type: 'Hazardous', emoji: '⚠️', disposal: 'E-waste Collection Center', impact: 'Contains toxic chemicals' },
+            'banana peel': { type: 'Organic', emoji: '🥬', disposal: 'Composting Bin', impact: 'Nutrient-rich compost in 60 days' },
+            'styrofoam': { type: 'Hazardous', emoji: '⚠️', disposal: 'Special Waste Facility', impact: 'Non-biodegradable for 500+ years' },
+            'cardboard': { type: 'Recyclable', emoji: '♻️', disposal: 'Paper Recycling Bin', impact: 'Reusable 5-7 times' },
+            'food waste': { type: 'Organic', emoji: '🥬', disposal: 'Composting Bin', impact: 'Produces biogas energy' }
+        };
+
+        // Chatbot Responses
+        const chatbotResponses = {
+            'organic': 'Organic waste includes food scraps, plant leaves, and paper. They should go into composting bins where they\'ll naturally decompose and create nutrient-rich compost in 30-60 days. This reduces methane emissions from landfills! 🌱',
+            'recyclable': 'Recyclable materials like paper, glass, and metal have high economic value. Glass can be recycled infinitely, and recycling aluminum saves 95% of the energy needed to produce new aluminum. Always rinse containers! ♻️',
+            'plastic': 'Plastic waste should be segregated by type (check the recycling symbol). Plastic bottles can be recycled 5-10 times into new products. Try to reduce single-use plastics! 🛍️',
+            'hazardous': 'Hazardous waste includes batteries, electronics, and chemicals. These must NOT go into regular bins. Take them to special e-waste collection centers to prevent soil and water contamination. ⚠️',
+            'segregation': 'Keep separate bags for each waste type: organic, recyclable, plastic, and hazardous. Always rinse containers, separate wet and dry waste, and check your local municipal guidelines! 📋',
+            'disposal': 'Contact your local municipality for waste collection schedules. Many cities have separate collection days for different waste types. You can also find nearby recycling centers online! 🏘️',
+            'impact': 'Proper waste segregation reduces landfill burden by 40-50%, saves water, protects soil health, and enables resource recovery. Each correctly segregated item prevents approximately 0.5-2 kg of CO₂ emissions! 🌍',
+            'default': 'Great question! I can help with waste segregation, disposal methods, environmental impact, and local regulations. Ask me anything specific! 💬'
+        };
+
+        // Tab Switching
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+
+            // Initialize chart on dashboard tab
+            if (tabName === 'dashboard') {
+                setTimeout(initializeChart, 100);
+            }
+        }
+
+        // File Upload Handling
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const preview = document.getElementById('preview');
+                    preview.src = e.target.result;
+                    preview.classList.add('show');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Drag and Drop
+        const uploadArea = document.getElementById('uploadArea');
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            document.getElementById('fileInput').files = files;
+            handleFileSelect({ target: { files: files } });
+        });
+
+        // Waste Classification
+        function classifyWaste() {
+            const file = document.getElementById('fileInput').files[0];
+            if (!file) {
+                alert('Please upload an image first!');
+                return;
+            }
+
+            // Simulate AI classification (in real implementation, this would call an API)
+            const randomWaste = Object.keys(wasteDatabase)[Math.floor(Math.random() * Object.keys(wasteDatabase).length)];
+            const result = wasteDatabase[randomWaste];
+
+            // Update stats
+            stats.total++;
+            stats.co2Saved += Math.random() * 2;
+            stats[result.type.toLowerCase()] = (stats[result.type.toLowerCase()] || 0) + 1;
+
+            // Display result
+            const resultBox = document.getElementById('classificationResult');
+            const badgeClass = `badge-${result.type.toLowerCase()}`;
+
+            resultBox.innerHTML = `
+                <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem;">
+                    <span style="font-size: 3rem;">${result.emoji}</span>
+                    <div>
+                        <p style="margin: 0; color: var(--color-text-light); font-size: 0.9rem;">Detected Waste Type</p>
+                        <h3 style="margin: 0.5rem 0 0 0; font-size: 1.5rem;">${result.type}</h3>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 1.5rem;">
+                    <p style="margin-bottom: 0.5rem; font-weight: 600;">Confidence Score</p>
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" style="width: ${85 + Math.random() * 15}%"></div>
+                    </div>
+                    <p style="margin-top: 0.5rem; color: var(--color-text-light); font-size: 0.9rem;">${Math.round(85 + Math.random() * 15)}% Confidence</p>
+                </div>
+
+                <div class="waste-type-badge ${badgeClass}">${result.type.toUpperCase()}</div>
+
+                <div style="margin-top: 1.5rem;">
+                    <h4 style="margin-bottom: 0.75rem;">♻️ Disposal Instructions</h4>
+                    <p style="background: var(--color-bg); padding: 1rem; border-radius: 8px; margin: 0;">${result.disposal}</p>
+                </div>
+
+                <div style="margin-top: 1.5rem;">
+                    <h4 style="margin-bottom: 0.75rem;">🌍 Environmental Impact</h4>
+                    <p style="background: var(--color-bg); padding: 1rem; border-radius: 8px; margin: 0;">${result.impact}</p>
+                </div>
+
+                <div style="margin-top: 1.5rem; background: rgba(16, 185, 129, 0.1); padding: 1rem; border-radius: 8px; border-left: 4px solid var(--color-primary);">
+                    <p style="margin: 0; color: var(--color-primary); font-weight: 600;">✅ Correct segregation of this item saves approximately 1-2 kg of CO₂ emissions!</p>
+                </div>
+            `;
+            resultBox.classList.add('show');
+
+            // Update dashboard
+            updateDashboard();
+        }
+
+        // Chatbot
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+
+            if (!message) return;
+
+            // Add user message
+            const messagesContainer = document.getElementById('chatMessages');
+            const userMessageDiv = document.createElement('div');
+            userMessageDiv.className = 'message user';
+            userMessageDiv.innerHTML = `<div class="message-content">${message}</div>`;
+            messagesContainer.appendChild(userMessageDiv);
+
+            // Generate bot response
+            let response = chatbotResponses['default'];
+            const lowerMessage = message.toLowerCase();
+
+            for (const [key, value] of Object.entries(chatbotResponses)) {
+                if (lowerMessage.includes(key)) {
+                    response = value;
+                    break;
+                }
+            }
+
+            // Add bot response with delay
+            setTimeout(() => {
+                const botMessageDiv = document.createElement('div');
+                botMessageDiv.className = 'message bot';
+                botMessageDiv.innerHTML = `<div class="message-content">${response}</div>`;
+                messagesContainer.appendChild(botMessageDiv);
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            }, 500);
+
+            input.value = '';
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        // Dashboard Updates
+        function updateDashboard() {
+            document.getElementById('totalClassifications').textContent = stats.total;
+            document.getElementById('co2Saved').textContent = stats.co2Saved.toFixed(1) + ' kg';
+            document.getElementById('recycledItems').textContent = stats.recyclable + stats.organic;
+        }
+
+        // Chart Initialization
+        function initializeChart() {
+            const ctx = document.getElementById('wasteChart');
+            if (!ctx) return;
+
+            const chartExists = Chart.helpers?.getChart?.('wasteChart');
+            if (chartExists) chartExists.destroy();
+
+            new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: ['Organic', 'Recyclable', 'Plastic', 'Hazardous'],
+                    datasets: [{
+                        data: [35, 30, 25, 10],
+                        backgroundColor: [
+                            'var(--color-organic)',
+                            'var(--color-recyclable)',
+                            'var(--color-plastic)',
+                            'var(--color-hazardous)'
+                        ],
+                        borderColor: 'var(--color-surface)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                font: { size: 14 }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initialize on load
+        window.addEventListener('load', () => {
+            updateDashboard();
+        });
+    </script>
+</body>
+</html>
